@@ -29,7 +29,7 @@ export default defineConfig({
     baseURL: 'https://dev-frontend.elevatia.ai',
 
     launchOptions: {
-      slowMo: 200
+      slowMo: 600
       ,
     },
 

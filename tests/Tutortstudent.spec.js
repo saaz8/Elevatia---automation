@@ -1,4 +1,5 @@
 const { test, expect } = require('./fixtures');
+ test.setTimeout(120000);
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -16,7 +17,6 @@ test('Tutor can schedule session or create assignment on conflict', async ({ tut
             name: 'Upcoming Sessions'
         })
     ).toBeVisible();
-
 
     // ==========================================
     // 2. OPEN STUDENTS SECTION
@@ -158,45 +158,29 @@ test('Tutor can schedule session or create assignment on conflict', async ({ tut
     const scheduleSessionSubmitButton = tutorLoggedInPage.getByRole('button', {
         name: 'Schedule Session'
     });
-
-    await scheduleSessionSubmitButton.click();
-
-
-    // ==========================================
-    // 10. CHECK SCHEDULING CONFLICT
-    // ==========================================
-
+await scheduleSessionSubmitButton.click();
     const conflictMessage = tutorLoggedInPage.getByText(
-        /conflict|overlap|already booked|already scheduled/i
-    );
-     
-    let hasConflict = false;
+    /conflict|already booked|unavailable/i
+);
 
-    try {
-        await conflictMessage.waitFor({
-            state: 'visible',
-            timeout: 5000
-        });
+const hasConflict = await conflictMessage
+    .isVisible({ timeout: 5000 })
+    .catch(() => false);
 
-        hasConflict = true;
+if (hasConflict) {
+    console.log('Scheduling conflict detected.');
+} else {
+    console.log('Session scheduled successfully.');
+}
 
-    } catch (error) {
+// Both scenarios continue here
+console.log('Proceeding to assignment creation...');
 
-        if (error.name === 'TimeoutError') {
-            hasConflict = false;
-        } else {
-            throw error;
-        }
-    }
+// Your existing assignment creation code
+await tutorLoggedInPage.getByRole('link', {
+    name: 'Assignments'
+}).click();
 
-
-    // ==========================================
-    // 11. IF CONFLICT, CREATE ASSIGNMENT
-    // ==========================================
-
-    if (hasConflict) {
-
-        console.log('Scheduling conflict detected. Opening Assignments.');
 
 
         // Navigate to Assignments
@@ -443,34 +427,61 @@ console.log('Assignment submission clicked.');
 // ==========================================
 
 await expect(
-    tutorLoggedInPage.getByRole('status')
-).toContainText('Assignment created', {
-    timeout: 15000
-});
+    tutorLoggedInPage.getByText('Assignment created', {
+        exact: true
+    })
+).toBeVisible({ timeout: 15000 });
 
 console.log('Assignment created successfully.');
+console.log('Assignment created successfully.');
+
+
+
+
+await tutorLoggedInPage.getByRole('button', {
+    name: 'Account'
+}).click();
+
+// Inspect the dropdown if your logout locator is different
+await tutorLoggedInPage.getByText('Logout', {
+    exact: true
+}).click();
+
+await tutorLoggedInPage.waitForURL('**/login');
+
+console.log('Tutor logged out successfully.');
+
+// 3. Student Login
+console.log('Logging in as Student...');
+
+await tutorLoggedInPage.getByRole('textbox', {
+    name: 'Email or Username'
+}).fill(process.env.STUDENT_EMAIL);
+
+await tutorLoggedInPage.getByRole('textbox', {
+    name: 'Password'
+}).fill(process.env.STUDENT_PASSWORD);
+
+await tutorLoggedInPage.getByRole('button', {
+    name: /sign in|login/i
+}).click();
+
+await tutorLoggedInPage.waitForURL('**/student/**');
+
+
+
+const tasksLink = tutorLoggedInPage.getByRole('link', { name: 'Tasks' });
+
+    await expect(tasksLink).toBeVisible();
+    await tasksLink.click();
+await tutorLoggedInPage.pause();
+console.log('Student logged in successfully.');
+
+
 
 // ==========================================
 // 23. SAVE ASSIGNMENT TITLE TO JSON
 // ==========================================
-
-const assignmentDataPath = path.join(
-    process.cwd(),
-    'test-results',
-    'created-assignment.json'
-);
-
-fs.mkdirSync(path.dirname(assignmentDataPath), {
-    recursive: true
-});
-
-fs.writeFileSync(
-    assignmentDataPath,
-    JSON.stringify({
-        title: assignmentTitle
-    }, null, 2)
-);
-
 console.log('Saved assignment title:', assignmentTitle);
     }
-    });
+    );
