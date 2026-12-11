@@ -28,7 +28,6 @@ test.beforeEach(async ({ loggedInPage  }) => {
 });
 
 // TEST 1: Verify dashboard
-test('Student dashboard is displayed', async ({ loggedInPage }) => {
 
 //   await expect(
 //     loggedInPage.getByText('Student Portal')
@@ -40,8 +39,6 @@ test('Student dashboard is displayed', async ({ loggedInPage }) => {
 //   await expect(
 //     loggedInPage.getByText('Upcoming Sessions')
 //   ).toBeVisible();
-
- });
 
 // TEST 2: Verify navigation menu
 test('Student can collapse navigation menu', async ({ loggedInPage }) => {

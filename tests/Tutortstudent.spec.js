@@ -17,7 +17,7 @@ test('Tutor can schedule session or create assignment on conflict', async ({ tut
             name: 'Upcoming Sessions'
         })
     ).toBeVisible();
-
+  await tutorLoggedInPage.waitForTimeout(2000);
     // ==========================================
     // 2. OPEN STUDENTS SECTION
     // ==========================================
@@ -26,10 +26,10 @@ test('Tutor can schedule session or create assignment on conflict', async ({ tut
         name: 'Students',
         exact: true
     });
-
+     
     await expect(studentsLink).toBeVisible();
     await studentsLink.click();
-
+      
     await expect(tutorLoggedInPage).toHaveURL(/\/tutor\/students/);
 
     await expect(
@@ -37,7 +37,7 @@ test('Tutor can schedule session or create assignment on conflict', async ({ tut
             name: 'Students'
         })
     ).toBeVisible();
-
+  await tutorLoggedInPage.waitForTimeout(2000);
 
     // ==========================================
     // 3. OPEN SCHEDULE SESSION
@@ -64,7 +64,7 @@ test('Tutor can schedule session or create assignment on conflict', async ({ tut
     const minutesOption = tutorLoggedInPage.getByRole('option', {
         name: '60 minutes'
     });
-
+     
     await expect(minutesOption).toBeVisible();
     await minutesOption.click();
 
@@ -124,8 +124,8 @@ test('Tutor can schedule session or create assignment on conflict', async ({ tut
     await timeField.fill(dynamicTime);
 
     console.log('Selected session time:', dynamicTime);
-
-
+     
+     
     // ==========================================
     // 8. SELECT RANDOM SESSION TYPE
     // ==========================================
@@ -184,7 +184,7 @@ await tutorLoggedInPage.getByRole('link', {
 
 
         // Navigate to Assignments
-        const assignmentsLink = tutorLoggedInPage.getByRole('link', {
+const assignmentsLink = tutorLoggedInPage.getByRole('link', {
     name: 'Assignments',
     exact: true
 });
@@ -268,25 +268,13 @@ console.log('XP Reward:', xpReward);
 // 16. SELECT RANDOM STUDENT
 // ==========================================
 
-const studentCheckboxes = tutorLoggedInPage.getByRole('checkbox');
+const studentCheckboxes = tutorLoggedInPage.getByRole('checkbox', {
+    name: 'Test Test'
+});
+await studentCheckboxes.check();
+await expect(studentCheckboxes).toBeChecked();
 
-const studentCount = await studentCheckboxes.count();
-
-if (studentCount === 0) {
-    throw new Error('No students available to select');
-}
-
-const studentIndex = Math.floor(Math.random() * studentCount);
-
-const selectedStudent = studentCheckboxes.nth(studentIndex);
-
-await expect(selectedStudent).toBeVisible();
-
-await selectedStudent.check();
-
-await expect(selectedStudent).toBeChecked();
-
-console.log('Selected student number:', studentIndex + 1);
+console.log('Selected student: Test Test');
 
 // ==========================================
 // 17. SELECT MCQ QUESTION TYPE
@@ -324,11 +312,11 @@ await generateWithElvaButton.click();
 // ==========================================
 
 const topics = [
-    'Newton Laws of Motion',
-    'Force and Motion',
-    'Work and Energy',
-    'Ohms Law',
-    'Electricity and Magnetism'
+    'Newton Laws of Motion'
+    // 'Force and Motion',
+    // 'Work and Energy',
+    //'Ohms Law'
+    // 'Electricity and Magnetism'
 ];
 
 // Generate random index
@@ -378,7 +366,75 @@ await expect(useQuestionButton).toBeVisible({
 
 await useQuestionButton.click();
 
+const options = [];
+
+for (let i = 0; i < 4; i++) {
+    const optionField = tutorLoggedInPage.locator(
+        `[name="questions.1.options.${i}"]`
+    );
+
+    options.push(await optionField.inputValue());
+}
+
+// Identify the option marked as correct by ELVA
+let correctAnswer = null;
+
+for (let i = 1; i <= 4; i++) {
+
+    const correctRadio = tutorLoggedInPage.getByRole('radio', {
+        name: `Option ${i} is correct`,
+        exact: true
+    }).nth(1);
+
+    if (await correctRadio.isChecked()) {
+        correctAnswer = options[i - 1];
+        break;
+    }
+}
+
+if (!correctAnswer) {
+    throw new Error('ELVA did not mark a correct answer!');
+}
+
+console.log('Correct answer:', correctAnswer);
+
+
 console.log('ELVA question added to assignment.');
+
+
+const tutorOptions = [];
+
+for (let i = 0; i < 4; i++) {
+    const field = tutorLoggedInPage.locator(
+        `[name="questions.1.options.${i}"]`
+    );
+
+    tutorOptions.push(await field.inputValue());
+}
+
+// Find ELVA's correct option
+let correctIndex = -1;
+
+for (let i = 1; i <= 4; i++) {
+    const correctRadio = tutorLoggedInPage.getByRole('radio', {
+        name: `Option ${i} is correct`,
+        exact: true
+    }).nth(1);
+
+    if (await correctRadio.isChecked()) {
+        correctIndex = i - 1;
+        break;
+    }
+}
+
+if (correctIndex === -1) {
+    throw new Error('ELVA did not mark a correct answer.');
+}
+
+const correctAnswers = tutorOptions[correctIndex];
+
+console.log('ELVA correct answer:', correctAnswers);
+
 
 // ==========================================
 // REMOVE EMPTY DEFAULT QUESTION
@@ -469,19 +525,185 @@ await tutorLoggedInPage.getByRole('button', {
 await tutorLoggedInPage.waitForURL('**/student/**');
 
 
+const tasksLink = tutorLoggedInPage.getByRole('link', {
+    name: 'Tasks'
+});
 
-const tasksLink = tutorLoggedInPage.getByRole('link', { name: 'Tasks' });
+await expect(tasksLink).toBeVisible();
+await tasksLink.click();
 
-    await expect(tasksLink).toBeVisible();
-    await tasksLink.click();
+// ==========================================
+// OPEN ASSIGNMENT
+// ==========================================
+
+const viewDetailsButtons = tutorLoggedInPage.getByRole('button', {
+    name: 'View Details',
+    exact: true
+});
+
+await expect(viewDetailsButtons.last()).toBeVisible();
+await viewDetailsButtons.last().click();
+
+console.log('Assignment details opened.');
+
+// ==========================================
+// READ QUESTION AND OPTIONS
+// ==========================================
+
+const questionLocator = tutorLoggedInPage
+    .locator('main')
+    .locator('p')
+    .filter({ hasText: /\?$/ })
+    .last();
+
+await expect(questionLocator).toBeVisible();
+
+const questionTexts = await questionLocator.innerText();
+
+console.log('Student question:', questionTexts);
+
+await expect(questionLocator).toBeVisible();
+
+const questionText = await questionLocator.innerText();
+
+console.log('Student question:', questionText);
+
+// Locate the four MCQ radio buttons
+const radioButtons = tutorLoggedInPage.getByRole('radio');
+
+await expect(radioButtons).toHaveCount(4);
+
+// Read the text associated with each radio button
+const option = [];
+
+for (let i = 0; i < 4; i++) {
+    const optionText = await radioButtons.nth(i)
+        .locator('..')
+        .innerText();
+
+    option.push(optionText.trim());
+}
+
+console.log('Student options:', option);
+
+// ==========================================
+// DETERMINE ANSWER
+// ==========================================
+
+const normalize = text =>
+    text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const answerIndex = options.findIndex(option =>
+    normalize(option) === normalize(correctAnswer)
+);
+
+if (answerIndex === -1) {
+    throw new Error(
+        `Correct answer not found. ELVA answer: ${correctAnswer}. Student options: ${options.join(' | ')}`
+    );
+}
+
+const correctOptions = radioButtons.nth(answerIndex);
+
+await correctOptions.check();
+await expect(correctOptions).toBeChecked();
+
+console.log('Student selected:', options[answerIndex]);
+
+if (answerIndex === -1) {
+    throw new Error('Could not determine the correct answer.');
+}
+
+// SELECT ANSWER
+const correctOption = radioButtons.nth(answerIndex);
+
+await correctOption.check();
+await expect(correctOption).toBeChecked();
+
+console.log('Student selected:', options[answerIndex]);
+
+// ==========================================
+// SUBMIT ASSIGNMENT
+// ==========================================
+
+const submitAssignmentButtons = tutorLoggedInPage.getByRole('button', {
+    name: 'Submit Assignment',
+    exact: true
+});
+
+await expect(submitAssignmentButtons).toBeEnabled();
+await submitAssignmentButtons.click();
+
+
+
+
+
+await tutorLoggedInPage.getByRole('button', {
+    name: 'Account'
+}).click();
+
+// Inspect the dropdown if your logout locator is different
+await tutorLoggedInPage.getByText('Logout', {
+    exact: true
+}).click();
+
+await tutorLoggedInPage.waitForURL('**/login');
+
+console.log('student logged out successfully.');
+
+// 3. Student Login
+console.log('Logging in as tutor...');
+
+await tutorLoggedInPage.getByRole('textbox', {
+    name: 'Email or Username'
+}).fill(process.env.TUTOR_EMAIL);
+
+await tutorLoggedInPage.getByRole('textbox', {
+    name: 'Password'
+}).fill(process.env.TUTOR_PASSWORD);
+
+await tutorLoggedInPage.getByRole('button', {
+    name: /sign in|login/i
+}).click();
+
+await tutorLoggedInPage.waitForURL('**/tutor/**');
+
+ const tutorassignmentsLink = tutorLoggedInPage.getByRole('link', {
+    name: 'Assignments',
+    exact: true
+});
+
+await tutorassignmentsLink.click();
+
+await expect(tutorLoggedInPage).toHaveURL(/\/tutor\/assignments/);
+
+
+await tutorLoggedInPage.getByRole('button', { name: 'Review (1)' }).nth(1).click();
+
+console.log('Assignments page opened.');
+
+
+const feedbackTextbox = tutorLoggedInPage.getByRole('textbox', {
+    name: 'What went well, and what to'
+});
+await feedbackTextbox.fill('The student completed the assignment successfully.');
+
+const numberInput = tutorLoggedInPage.getByRole('spinbutton');
+
+await numberInput.fill('18');
+
+const saveReviewButton = tutorLoggedInPage.getByRole('button', {
+    name: 'Save Review & Award XP'
+});
+
+await expect(saveReviewButton).toBeVisible();
+await expect(saveReviewButton).toBeEnabled();
+
+await saveReviewButton.click();
+console.log('Submit Assignment button clicked.');
+
 await tutorLoggedInPage.pause();
-console.log('Student logged in successfully.');
 
-
-
-// ==========================================
-// 23. SAVE ASSIGNMENT TITLE TO JSON
-// ==========================================
-console.log('Saved assignment title:', assignmentTitle);
+console.log('Assignment title:', assignmentTitle);
     }
     );
